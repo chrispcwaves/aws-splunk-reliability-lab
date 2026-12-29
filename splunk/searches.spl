@@ -1,0 +1,37 @@
+# Copy the individual searches into Search & Reporting (not the entire file).
+# Set time picker to All time for recorded samples.
+# 1. Operational overview: only request events count toward HTTP error rate.
+index=reliability sourcetype=_json | spath | search event=request synthetic=true
+| stats count as requests count(eval(status>=500)) as failures perc95(latency_ms) as p95_ms
+| eval error_pct=round(100*failures/requests,2)
+
+# 2. Time series, using Splunk's extracted event timestamp.
+index=reliability sourcetype=_json | spath | search event=request synthetic=true
+| timechart span=10s count as requests count(eval(status>=500)) as failures perc95(latency_ms) as p95_ms
+
+# 3. Incident breakdown: errors by phase, item, root cause.
+index=reliability sourcetype=_json | spath | search event=request status>=500 synthetic=true
+| stats count as failures by run_id scenario item_id status error_type
+| sort - failures
+
+# 4. Trace investigation: filter by the run and replace the trace ID placeholder.
+index=reliability sourcetype=_json | spath | search trace_id="REPLACE_WITH_TRACE_ID"
+| table _time trace_id event scenario item_id status outcome error_type latency_ms db_ms
+| sort 0 _time
+
+# 5. Correlate request and database events without a join.
+index=reliability sourcetype=_json | spath | search synthetic=true
+| stats values(event) as events values(status) as status values(outcome) as dependency_outcome max(db_ms) as db_ms max(latency_ms) as latency_ms values(error_type) as causes by trace_id run_id
+| where status>=500 OR latency_ms>=400
+| table run_id trace_id status dependency_outcome causes db_ms latency_ms
+
+# 6. Elevated failures alert: scheduled every minute, rolling 2 minutes, trigger if results > 0.
+index=reliability sourcetype=_json earliest=-2m latest=now | spath | search event=request synthetic=true
+| stats count as requests count(eval(status>=500)) as failures by scenario
+| eval error_pct=round(failures*100/requests,2)
+| where requests>=10 AND error_pct>=10
+
+# 7. Dependency latency by phase.
+index=reliability sourcetype=_json | spath | search event=dependency outcome=ok synthetic=true
+| stats count as db_calls perc95(db_ms) as p95_db_ms by run_id scenario
+| sort run_id

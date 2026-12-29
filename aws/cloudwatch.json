@@ -1,0 +1,148 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Optional CloudWatch resources for synthetic inventory API. No compute or network resources.",
+  "Resources": {
+    "LogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/portfolio/${AWS::StackName}/inventory"
+        },
+        "RetentionInDays": 7
+      }
+    },
+    "Requests": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "LogGroup"
+        },
+        "FilterPattern": "{ $.event = \"request\" }",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Ref": "AWS::StackName"
+            },
+            "MetricName": "Requests",
+            "MetricValue": "1",
+            "Unit": "Count"
+          }
+        ]
+      }
+    },
+    "Failures": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "LogGroup"
+        },
+        "FilterPattern": "{ ($.event = \"request\") && ($.status >= 500) }",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Ref": "AWS::StackName"
+            },
+            "MetricName": "Failures",
+            "MetricValue": "1",
+            "Unit": "Count"
+          }
+        ]
+      }
+    },
+    "Latency": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "LogGroup"
+        },
+        "FilterPattern": "{ ($.event = \"request\") && ($.latency_ms = *) }",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Ref": "AWS::StackName"
+            },
+            "MetricName": "LatencyMs",
+            "MetricValue": "$.latency_ms",
+            "Unit": "Milliseconds"
+          }
+        ]
+      }
+    },
+    "DatabaseLatency": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "LogGroup"
+        },
+        "FilterPattern": "{ ($.event = \"dependency\") && ($.db_ms = *) }",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": {
+              "Ref": "AWS::StackName"
+            },
+            "MetricName": "DatabaseLatencyMs",
+            "MetricValue": "$.db_ms",
+            "Unit": "Milliseconds"
+          }
+        ]
+      }
+    },
+    "FailureAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "At least five HTTP 5xx responses in one minute",
+        "Namespace": {
+          "Ref": "AWS::StackName"
+        },
+        "MetricName": "Failures",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 5,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "Statistic": "Sum"
+      }
+    },
+    "LatencyAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "P95 request latency at least 400 ms",
+        "Namespace": {
+          "Ref": "AWS::StackName"
+        },
+        "MetricName": "LatencyMs",
+        "Period": 60,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 400,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "ExtendedStatistic": "p95"
+      }
+    },
+    "Dashboard": {
+      "Type": "AWS::CloudWatch::Dashboard",
+      "Properties": {
+        "DashboardName": {
+          "Ref": "AWS::StackName"
+        },
+        "DashboardBody": {
+          "Fn::Sub": "{\"widgets\": [{\"type\": \"metric\", \"x\": 0, \"y\": 0, \"width\": 12, \"height\": 6, \"properties\": {\"title\": \"Request and failure volume\", \"view\": \"timeSeries\", \"region\": \"${AWS::Region}\", \"period\": 60, \"stat\": \"Sum\", \"metrics\": [[\"${AWS::StackName}\", \"Requests\"], [\"${AWS::StackName}\", \"Failures\"]]}}, {\"type\": \"metric\", \"x\": 12, \"y\": 0, \"width\": 12, \"height\": 6, \"properties\": {\"title\": \"Latency p95 (ms)\", \"view\": \"timeSeries\", \"region\": \"${AWS::Region}\", \"period\": 60, \"stat\": \"p95\", \"metrics\": [[\"${AWS::StackName}\", \"LatencyMs\"], [\"${AWS::StackName}\", \"DatabaseLatencyMs\"]]}}]}"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "LogGroup": {
+      "Value": {
+        "Ref": "LogGroup"
+      }
+    },
+    "Dashboard": {
+      "Value": {
+        "Ref": "Dashboard"
+      }
+    }
+  }
+}
