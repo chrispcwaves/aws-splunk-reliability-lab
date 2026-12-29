@@ -8,31 +8,31 @@
   </fieldset>
   <row>
     <panel><single><title>Total requests</title><search>
-      <query>index=reliability sourcetype=_json | spath | search event=request synthetic=true | stats count as requests</query>
+      <query>index=reliability sourcetype=_json | search event=request synthetic=true | stats count as requests</query>
       <earliest>$range.earliest$</earliest><latest>$range.latest$</latest>
     </search></single></panel>
     <panel><single><title>HTTP 5xx failures</title><search>
-      <query>index=reliability sourcetype=_json | spath | search event=request synthetic=true | stats count(eval(status&gt;=500)) as failures</query>
+      <query>index=reliability sourcetype=_json | search event=request synthetic=true | stats count(eval(status&gt;=500)) as failures</query>
       <earliest>$range.earliest$</earliest><latest>$range.latest$</latest>
     </search></single></panel>
     <panel><single><title>P95 latency (ms)</title><search>
-      <query>index=reliability sourcetype=_json | spath | search event=request synthetic=true | stats perc95(latency_ms) as p95_ms</query>
+      <query>index=reliability sourcetype=_json | search event=request synthetic=true | stats perc95(latency_ms) as p95_ms</query>
       <earliest>$range.earliest$</earliest><latest>$range.latest$</latest>
     </search></single></panel>
   </row>
   <row>
     <panel><chart><title>Request and failure volume</title><search>
-      <query>index=reliability sourcetype=_json | spath | search event=request synthetic=true | timechart span=10s count as requests count(eval(status&gt;=500)) as failures</query>
+      <query>index=reliability sourcetype=_json | search event=request synthetic=true | timechart span=10s count as requests count(eval(status&gt;=500)) as failures</query>
       <earliest>$range.earliest$</earliest><latest>$range.latest$</latest>
     </search><option name="charting.chart">line</option></chart></panel>
     <panel><chart><title>Latency by scenario</title><search>
-      <query>index=reliability sourcetype=_json | spath | search event=request synthetic=true | chart perc95(latency_ms) as p95_ms over scenario</query>
+      <query>index=reliability sourcetype=_json | search event=request synthetic=true | chart perc95(latency_ms) as p95_ms over scenario</query>
       <earliest>$range.earliest$</earliest><latest>$range.latest$</latest>
     </search><option name="charting.chart">bar</option></chart></panel>
   </row>
   <row>
     <panel><table><title>Failed trace IDs</title><search>
-      <query>index=reliability sourcetype=_json | spath | search event=request status&gt;=500 synthetic=true | table _time run_id trace_id item_id status error_type db_ms latency_ms | sort - _time</query>
+      <query>index=reliability sourcetype=_json | search event=request status&gt;=500 synthetic=true | table _time run_id trace_id item_id status error_type db_ms latency_ms | sort - _time</query>
       <earliest>$range.earliest$</earliest><latest>$range.latest$</latest>
     </search><option name="count">10</option></table></panel>
   </row>

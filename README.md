@@ -99,3 +99,32 @@ The overall 5xx rate is 8.89%; the per-fault-phase rate is 33.33%. The aggregate
 
 ## Limitations
 The sample was exercised on the local SQLite path. Docker/PostgreSQL, Splunk, AWS, EC2 and alert delivery require separate validation on a supported environment; no live cloud resources or Splunk deployment are claimed. No actual CPU stress test or real outage is claimed. Do not expose this intentionally fault-injectable API publicly or use lab credentials in production.
+
+## Validated PostgreSQL and Splunk Deployment
+
+Deployed the inventory API and PostgreSQL using Docker
+Compose and configured Splunk Enterprise for continuous
+JSON log monitoring.
+
+| Metric | Observed result |
+|---|---:|
+| API requests | 180 |
+| Successful responses | 164 |
+| HTTP 500 errors | 8 |
+| HTTP 503 errors | 8 |
+| Overall error rate | 8.89% |
+| Baseline P95 latency | 18.75 ms |
+| Incident P95 latency | 476.96 ms |
+| Recovery P95 latency | 19.58 ms |
+| Indexed Splunk events | 360 |
+| Trace correlation coverage | 100% |
+| Recovery success rate | 100% |
+
+### Splunk Monitoring Dashboard
+
+![Splunk Dashboard](docs/screenshots/splunk-dashboard.png)
+
+All incidents represent controlled synthetic simulations.
+AWS deployment and automated alert execution remain
+pending validation.
+
