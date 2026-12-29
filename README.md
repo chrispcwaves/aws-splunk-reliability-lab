@@ -125,6 +125,18 @@ JSON log monitoring.
 ![Splunk Dashboard](docs/screenshots/splunk-dashboard.png)
 
 All incidents represent controlled synthetic simulations.
-AWS deployment and automated alert execution remain
-pending validation.
+AWS deployment remains pending validation.
+
+
+## Automated Splunk Alerting
+
+Configured a scheduled SPL alert to detect HTTP 5xx
+error rates of 10% or higher.
+
+- Simulated incident: 180 requests, 60 failures (33.33%).
+- Four successful scheduled alert triggers.
+- Recovery: 120 requests, zero failures (0%).
+- No further triggers observed after recovery.
+
+![Splunk Alert History](docs/screenshots/splunk-alert.png)
 
