@@ -140,3 +140,14 @@ error rates of 10% or higher.
 
 ![Splunk Alert History](docs/screenshots/splunk-alert.png)
 
+
+## AWS Infrastructure Validation
+
+- Configured a dedicated IAM identity with MFA and restricted permissions.
+- Authenticated through the AWS CLI using temporary credentials.
+- Successfully validated the CloudFormation infrastructure template.
+- Prepared CloudWatch log groups, metric filters, alarms, and dashboard configurations.
+
+Cloud deployment was intentionally deferred to avoid AWS charges.
+No cloud monitoring resources were provisioned.
+
